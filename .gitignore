@@ -1,0 +1,17 @@
+node_modules/
+dist/
+dist-main/
+release/
+generated/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.log
+.local/
+coverage/
+playwright-report/
+test-results/

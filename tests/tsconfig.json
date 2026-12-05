@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.electron.json",
+  "include": ["./mvp.test.ts", "../scripts/migrate.ts"],
+  "compilerOptions": { "noEmit": true }
+}

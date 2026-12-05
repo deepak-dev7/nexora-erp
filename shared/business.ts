@@ -1,0 +1,9 @@
+export const roles = ['ADMIN', 'MANAGER', 'CASHIER'] as const;
+export type Role = typeof roles[number];
+export const roleNames: Record<Role, string> = { ADMIN: 'Administrator', MANAGER: 'Manager', CASHIER: 'Cashier' };
+export const methods = ['CASH', 'UPI', 'CARD'] as const;
+export const expenseCategories = ['Rent', 'Electricity', 'Salaries', 'Transportation', 'Marketing', 'Maintenance', 'Miscellaneous'] as const;
+export const currencies = ['INR', 'USD', 'EUR', 'GBP'] as const;
+export const reportTypes = ['Daily Sales', 'Monthly Revenue', 'Inventory Valuation', 'Low Stock', 'Best Sellers', 'Expenses', 'Gross Profit', 'Net Operating Profit', 'Customer Purchases'] as const;
+export const maximumMoney = 1_000_000_000;
+export const maximumStock = 1_000_000;

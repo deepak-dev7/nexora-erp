@@ -1,0 +1,307 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+}
+
+enum PurchaseStatus {
+  PENDING
+  RECEIVED
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+}
+
+enum MovementKind {
+  OPENING
+  ADJUSTMENT
+  SALE
+  PURCHASE
+  RETURN
+}
+
+model Role {
+  code      String   @id
+  label     String
+  users     User[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String          @id @default(cuid())
+  name         String
+  email        String          @unique
+  passwordHash String
+  roleCode     String
+  role         Role            @relation(fields: [roleCode], references: [code])
+  mustChange   Boolean         @default(false)
+  demo         Boolean         @default(false)
+  archivedAt   DateTime?
+  sales        Sale[]
+  purchases    Purchase[]
+  expenses     Expense[]
+  movements    StockMovement[]
+  audit        AuditLog[]
+  sessions     ChatSession[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([roleCode])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Product {
+  id           String          @id @default(cuid())
+  name         String
+  sku          String          @unique
+  barcode      String?         @unique
+  categoryId   String
+  category     Category        @relation(fields: [categoryId], references: [id])
+  supplierId   String?
+  supplier     Supplier?       @relation(fields: [supplierId], references: [id])
+  cost         Int
+  price        Int
+  stock        Int             @default(0)
+  reorderLevel Int             @default(5)
+  archivedAt   DateTime?
+  saleItems    SaleItem[]
+  purchaseItems PurchaseItem[]
+  movements    StockMovement[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([categoryId, archivedAt])
+  @@index([supplierId])
+}
+
+model Customer {
+  id         String    @id @default(cuid())
+  name       String
+  phone      String
+  email      String
+  address    String
+  archivedAt DateTime?
+  sales      Sale[]
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([name])
+}
+
+model Supplier {
+  id         String     @id @default(cuid())
+  name       String
+  contact    String
+  phone      String
+  email      String
+  address    String
+  archivedAt DateTime?
+  products   Product[]
+  purchases  Purchase[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  @@index([name])
+}
+
+model Sale {
+  id               String          @id @default(cuid())
+  invoice          String          @unique
+  requestId        String          @unique
+  cashierId        String
+  cashier          User            @relation(fields: [cashierId], references: [id])
+  customerId       String?
+  customer         Customer?       @relation(fields: [customerId], references: [id])
+  customerSnapshot String
+  businessSnapshot String
+  currency         String
+  taxBps           Int
+  subtotal         Int
+  discount         Int
+  tax              Int
+  total            Int
+  status           SaleStatus      @default(COMPLETED)
+  cancelledAt      DateTime?
+  items            SaleItem[]
+  payment          Payment?
+  movements        StockMovement[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([status, createdAt])
+  @@index([cashierId, createdAt])
+  @@index([customerId, createdAt])
+}
+
+model SaleItem {
+  id           String  @id @default(cuid())
+  saleId       String
+  sale         Sale    @relation(fields: [saleId], references: [id])
+  productId    String
+  product      Product @relation(fields: [productId], references: [id])
+  name         String
+  sku          String
+  categoryName String
+  quantity     Int
+  unitPrice    Int
+  unitCost     Int
+  net          Int
+
+  @@unique([saleId, productId])
+  @@index([productId])
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  saleId     String        @unique
+  sale       Sale          @relation(fields: [saleId], references: [id])
+  method     PaymentMethod
+  amount     Int
+  reversedAt DateTime?
+  createdAt  DateTime      @default(now())
+}
+
+model Purchase {
+  id         String         @id @default(cuid())
+  number     String         @unique
+  supplierId String
+  supplier   Supplier       @relation(fields: [supplierId], references: [id])
+  userId     String
+  user       User           @relation(fields: [userId], references: [id])
+  status     PurchaseStatus @default(PENDING)
+  total      Int
+  receivedAt DateTime?
+  items      PurchaseItem[]
+  movements  StockMovement[]
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@index([supplierId, createdAt])
+  @@index([status, createdAt])
+}
+
+model PurchaseItem {
+  id         String   @id @default(cuid())
+  purchaseId String
+  purchase   Purchase @relation(fields: [purchaseId], references: [id])
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id])
+  name       String
+  quantity   Int
+  unitCost   Int
+
+  @@unique([purchaseId, productId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id         String       @id @default(cuid())
+  productId  String
+  product    Product      @relation(fields: [productId], references: [id])
+  userId     String
+  user       User         @relation(fields: [userId], references: [id])
+  saleId     String?
+  sale       Sale?        @relation(fields: [saleId], references: [id])
+  purchaseId String?
+  purchase   Purchase?    @relation(fields: [purchaseId], references: [id])
+  kind       MovementKind
+  delta      Int
+  balance    Int
+  note       String
+  createdAt  DateTime     @default(now())
+
+  @@index([productId, createdAt])
+}
+
+model Expense {
+  id          String        @id @default(cuid())
+  title       String
+  category    String
+  amount      Int
+  currency    String
+  date        DateTime
+  description String
+  method      PaymentMethod
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([date])
+}
+
+model AuditLog {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  details   String
+  createdAt DateTime  @default(now())
+
+  @@index([createdAt])
+}
+
+model Setting {
+  id          Int      @id @default(1)
+  business    String   @default("NEXORA ERP")
+  address     String   @default("")
+  contact     String   @default("")
+  currency    String   @default("INR")
+  taxBps      Int      @default(0)
+  prefix      String   @default("NX")
+  theme       String   @default("light")
+  aiEndpoint  String   @default("https://api.openai.com/v1")
+  aiModel     String   @default("gpt-4.1-mini")
+  demo        Boolean  @default(false)
+  nextInvoice Int      @default(1)
+  nextOrder   Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ChatSession {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id])
+  title     String
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([userId, updatedAt])
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String
+  body      String
+  source    String
+  position  Int
+  createdAt DateTime    @default(now())
+
+  @@unique([sessionId, position])
+}

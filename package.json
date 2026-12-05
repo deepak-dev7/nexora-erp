@@ -1,0 +1,65 @@
+{
+  "name": "nexora-erp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEXORA ERP — Intelligence Meets Business.",
+  "author": "Deepak S.",
+  "main": "dist-main/electron/main.js",
+  "imports": {
+    "#prisma-client": { "types": "./generated/prisma/index.d.ts", "default": "./generated/prisma/index.js" }
+  },
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "postinstall": "node node_modules/prisma/build/index.js generate",
+    "dev": "npm run build && node node_modules/electron/cli.js . --demo",
+    "start": "node node_modules/electron/cli.js .",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json && node node_modules/typescript/bin/tsc --noEmit -p tsconfig.electron.json && node node_modules/typescript/bin/tsc -p tests/tsconfig.json",
+    "build": "node node_modules/typescript/bin/tsc -p tsconfig.electron.json && node node_modules/vite/bin/vite.js build",
+    "test": "node --import tsx --test tests/mvp.test.ts",
+    "test:desktop": "node tests/desktop.cjs",
+    "db:seed": "node --import tsx prisma/seed.ts",
+    "db:migrate": "node --import tsx scripts/migrate.ts",
+    "package:win": "npm run build && node node_modules/electron-builder/cli.js --win nsis --x64"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "3.0.3",
+    "csv-stringify": "6.6.0",
+    "date-fns": "4.1.0",
+    "lucide-react": "0.468.0",
+    "openai": "6.9.1",
+    "pdfkit": "0.17.2",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "react-hook-form": "7.66.1",
+    "react-router-dom": "7.18.7",
+    "recharts": "3.5.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.1",
+    "@types/pdfkit": "0.17.3",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.2.0",
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.65.2",
+    "prisma": "6.19.3",
+    "tailwindcss": "4.1.17",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  },
+  "build": {
+    "appId": "io.github.deepak-dev7.nexora-erp",
+    "productName": "NEXORA ERP",
+    "artifactName": "NEXORA-ERP-${version}-${arch}.${ext}",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "dist-main/electron/**/*", "dist-main/prisma/seed.js", "dist-main/shared/**/*", "assets/icon.png", "prisma/migrations/**/*", "generated/prisma/**/*", "!generated/prisma/**/*.ts"],
+    "asarUnpack": ["generated/prisma/**", "node_modules/@prisma/engines/**"],
+    "win": { "target": "nsis", "icon": "assets/icon.ico", "signAndEditExecutable": false },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
